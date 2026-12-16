@@ -4227,13 +4227,17 @@ function iniciarApp(perfil) {
 
   /* ---------- teclado do celular: a página não foge do registro ---------- */
   /* No iPhone, às vezes, ao fechar o teclado depois de anotar, a página ia parar longe, até no fim.
-     Enquanto a pessoa digita, o app guarda onde o quadro de registro está na tela. Quando o teclado
-     fecha, se a página andou sozinha, ela volta para esse lugar. Se a pessoa tocar na tela, tocar
-     num botão ou rolar, o app não mexe em nada. */
+     Enquanto a pessoa digita, o app guarda onde o quadro de registro está na página. Quando o teclado
+     fecha, se a página pulou de verdade (foi parar no fim, ou andou mais de 600 px), ela volta para
+     esse lugar. Se a pessoa tocar na tela, tocar num botão ou rolar, o app não mexe em nada.
+     A posição é a da página (getBoundingClientRect), sem descontar visualViewport.offsetTop: no Safari 27,
+     com o teclado aberto, só a área visível desce (~390 px) e volta ao fechar. Isso é normal; descontar
+     esse deslocamento fazia o app empurrar a página ~390 px para baixo a cada fechamento do teclado. */
   const VV = window.visualViewport || null;
   const DIAG = 'mrboom.diag.v1';
   const kb = { key: null, top: null, minH: Infinity, raf: 0, arm: null, toqueAte: 0 };
-  const naTela = (el) => el.getBoundingClientRect().top - (VV ? VV.offsetTop : 0);
+  const naTela = (el) => el.getBoundingClientRect().top;
+  const noFim = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
   const caixaDe = (key) => $$('.log').find((x) => x.dataset.key === key) || null;
   function kbNota() {
     kb.raf = 0;
@@ -4270,7 +4274,7 @@ function iniciarApp(perfil) {
     if (!box || !box.offsetParent) { kbFim(arm, 'fechado'); return; }
     const d = naTela(box) - arm.top, m = medida(box);
     m.ms = Date.now() - arm.t0;
-    if (Math.abs(d) > 90) { window.scrollBy(0, d); m.fix = Math.round(d); arm.d.fix += m.fix; }
+    if (Math.abs(d) > 90 && (Math.abs(d) > 600 || noFim())) { window.scrollBy(0, d); m.fix = Math.round(d); arm.d.fix += m.fix; }
     /* iOS 26 e 27: a área visível às vezes fica deslocada depois que o teclado fecha */
     else if (i === 2 && VV && VV.offsetTop > 1) { window.scrollBy(0, 1); window.scrollBy(0, -1); m.empurrou = 1; }
     arm.d.passos.push(m);
