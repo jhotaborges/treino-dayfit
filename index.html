@@ -344,6 +344,7 @@ code{font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:5
 textarea{width:100%;padding:10px 12px;border:1px solid var(--line-ctl);border-radius:11px;background:var(--surface);font-size:14px;line-height:1.4;resize:vertical}
 .status{min-height:1.3em;font-size:14px;font-weight:700}
 .tip{font-size:15px;color:var(--muted)}
+.priv{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 /* evolução, recordes e progresso */
 .hint svg{flex:none}
 .hint-down{align-items:flex-start;background:var(--warn-bg);color:var(--warn-ink);font-weight:400}
@@ -752,6 +753,7 @@ button.p-av:hover .ring-track{stroke:var(--line-ctl)}
         <button type="button" data-act="avatar" id="m-avatar">Foto de perfil</button>
         <button type="button" data-act="pessoas" id="m-pessoas" hidden>Pessoas</button>
         <button type="button" data-act="perguntas" id="m-perguntas" hidden>Editar perfil</button>
+        <button type="button" data-act="diag" id="m-diag" hidden>Copiar diagnóstico da tela</button>
         <button type="button" data-act="sair" id="m-sair">Sair</button>
         <p class="tip" id="sair-aviso" hidden></p>
       </div>
@@ -847,7 +849,7 @@ button.p-av:hover .ring-track{stroke:var(--line-ctl)}
   </section>
 
   <section class="guide acc-sec" id="registros" aria-labelledby="h-reg">
-    <details class="acc"><summary><h2 id="h-reg">Registro de cargas</h2><span class="acc-sub" id="registros-sub">Backup e planilha das suas cargas</span></summary><div class="acc-in">
+    <details class="acc"><summary><h2 id="h-reg">Registro de cargas</h2><span class="acc-sub" id="registros-sub">Backup, planilha e privacidade</span></summary><div class="acc-in">
     <p id="store-msg">Suas cargas ficam na nuvem, ligadas à sua senha.</p>
     <div class="btn-row">
       <button type="button" class="btn" id="btn-import" data-act="import" hidden>Enviar registros deste aparelho</button>
@@ -865,6 +867,12 @@ button.p-av:hover .ring-track{stroke:var(--line-ctl)}
       </div>
     </div>
     <p class="status" id="reg-status" role="status" aria-live="polite"></p>
+    <div class="priv" id="priv">
+      <h3>Privacidade</h3>
+      <p class="tip">Para melhorar, o app conta de forma anônima o que é usado: abrir um exercício, anotar carga, marcar feito, a velocidade das telas. Não vão o seu nome, as suas cargas, o seu peso nem nada de saúde. Os dados ficam no Amplitude, na Europa, e no Vercel, sem cookies.</p>
+      <p class="tip" id="uso-estado" role="status" aria-live="polite"></p>
+      <div class="btn-row"><button type="button" class="btn ghost" id="btn-uso" data-act="uso" aria-pressed="true">Desligar o uso anônimo</button></div>
+    </div>
     <p class="tip">Vai fazer a alternativa de um exercício? Abra o exercício e toque em <b>Alternativa</b>: a animação e o passo a passo passam a ser dela, e a carga fica num histórico próprio. Se anotou no lugar errado, toque em <b>Foi a alternativa</b> ao lado do registro, em Últimos treinos.</p>
     </div></details>
   </section>
@@ -1086,7 +1094,6 @@ const EX = {
    jo: o que muda só no treino do João. */
 const WARM = 'Aquecimento: 8 min de bike ou esteira + 1 série leve (12 reps) do primeiro exercício.';
 const CARDIO = 'Cardio opcional: 15–20 min de bike ou esteira em ritmo moderado.';
-const SAT_HOURS = 'No sábado a academia abre das 8h às 12h. Confirme o horário na recepção.';
 const STIFF_WHY = 'O stiff trabalha o posterior da coxa e o glúteo com o músculo alongado. Se der, faça ele.';
 const STIFF_ALT = 'Sem o stiff, faça a cadeira flexora com as mesmas séries: sentado, o posterior também trabalha alongado.';
 const STIFF = { ex: 'stiff-halter', k: 'main', why: STIFF_WHY, alt: 'flexora-sent', altNote: STIFF_ALT };
@@ -1109,10 +1116,13 @@ const WORKOUTS = {
       /* altKey: no João, a cadeira flexora tem um histórico novo; o antigo (mesa flexora) continua com o nome dela */
       Object.assign({}, STIFF, { jo: { altKey: 'alt2', altNote: STIFF_ALT + ' Para a carga, use a da cadeira flexora de quarta.' } }),
       { ex: 'elev-pelvica', k: 'main' },
-      { ex: 'hack', k: 'comp' },
+      /* jo: nas duas Smart Fit de Patos de Minas, o leg press 45° aparece no tour das duas unidades, o Smith só
+         no da Av. Brasil e o hack não aparece no do Pátio Central. O Smith fica de principal e o leg press de alternativa. */
+      { ex: 'hack', k: 'comp', jo: { ex: 'smith', alt: 'leg45', altNote: 'Sem Smith livre, faça o leg press 45° com as mesmas séries.' } },
       { ex: 'afundo', k: 'comp' },
       { ex: 'mesa-flexora', k: 'iso' },
-      { ex: 'pant-pe', k: 'iso', x45: true },
+      /* jo: aparelho de panturrilha em pé não aparece nos tours; o leg press, sim, e o João já fazia a panturrilha nele */
+      { ex: 'pant-pe', k: 'iso', x45: true, jo: { ex: 'pant-leg', alt: 'pant-pe' } },
       { ex: 'abd-maq', k: 'iso', x45: true }
     ] },
   UA: { title: 'Superior A', short: 'Sup A', c: 1, focus: 'Peito, costas, ombros, bíceps e tríceps',
@@ -1233,7 +1243,7 @@ const PLANO_JOAO = {
     { dow: 3, w: 'IA', keep: true, warm: WARM,
       extra: 'Sexta tem vôlei: neste treino, termine cada série com 2–3 repetições sobrando, mesmo na fase de progressão, para chegar ao jogo com as pernas inteiras.' },
     { dow: 6, w: 'UB', warm: WARM, end: CARDIO,
-      extra: ['É o dia seguinte ao vôlei. Se os ombros ou os braços estiverem cansados, use cargas um pouco menores.', SAT_HOURS] }
+      extra: 'É o dia seguinte ao vôlei. Se os ombros ou os braços estiverem cansados, use cargas um pouco menores.' }
   ],
   /* from: a partir de quando a fase vale. A página troca de fase sozinha nessas datas. */
   ate: '2027-01-03',
@@ -2621,6 +2631,112 @@ function iniciarApp(perfil) {
   const sync = { mode: 'local', kind: null, offline: false, db: null, unsub: null, queue: {}, dirty: false, sig: '', mut: 0, keyMut: {}, keyAt: {}, adopted: false, flushing: false, flash: null };
   function savePrefs() { lsSet(LS_PREFS, prefs); }
 
+  /* ---------- uso anônimo: Amplitude (servidores na Europa) e Vercel (visitas e velocidade) ----------
+     Para melhorar o app, ele conta o que é usado: abriu o app, abriu um exercício, anotou carga, marcou feito,
+     começou o descanso, o teclado fechou (e se a página pulou), erro na tela. Não vai nome, usuário, carga,
+     repetição, peso, altura, lesão, nome de exercício nem nada de saúde. Cada aparelho ganha um número
+     aleatório, sem ligação com a conta. O envio não tem o campo ip nem o user_agent: é o que o SDK do próprio
+     Amplitude faz com o rastreio de IP desligado, e assim o Amplitude não recebe o IP. Desliga em Registro de cargas > Privacidade, e quem pede ao navegador
+     para não ser rastreado (Global Privacy Control ou Do Not Track) já começa desligado. Só manda do site no
+     ar (https); nos testes e no arquivo local não manda nada. */
+  const USO_URL = 'https://api.eu.amplitude.com/2/httpapi';
+  const USO_CHAVE = '4a49f37158a8e1a9e725c9cc85bd7528';
+  const USO_VERSAO = '2026-12-15';
+  const LS_USO_OFF = 'mrboom.uso.off', LS_USO_DEV = 'mrboom.uso.dev';
+  const usoState = { fila: [], timer: 0, sessao: Date.now(), vistos: new Set(), erros: 0, dev: null, vercel: false };
+  function usoPedeSemRastreio() { try { return navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1'; } catch (e) { return false; } }
+  function usoLigado() {
+    if (lsGet(LS_USO_OFF, false) === true || usoPedeSemRastreio()) return false;
+    return lsGet('mrboom.uso.teste', false) === true || (location.protocol === 'https:' && !/^(localhost|127\.)/.test(location.hostname));
+  }
+  function usoDev() {
+    if (usoState.dev) return usoState.dev;
+    let d = lsGet(LS_USO_DEV, null);
+    if (typeof d !== 'string' || d.length < 10) {
+      d = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'd-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+      lsSet(LS_USO_DEV, d);
+    }
+    return (usoState.dev = d);
+  }
+  function usoSistema() {
+    const ua = navigator.userAgent || '';
+    let m;
+    const sf = /Version\/(\d+(?:\.\d+)?)/.exec(ua);
+    if ((m = /\b(iPhone|iPad|iPod)\b.*?OS (\d+)[_.](\d+)/.exec(ua))) return { os_name: 'iOS', os_version: m[2] + '.' + m[3], device_model: m[1], safari: sf ? sf[1] : '' };
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return { os_name: 'iOS', os_version: '', device_model: 'iPad', safari: sf ? sf[1] : '' };
+    if ((m = /Android (\d+(?:\.\d+)?)/.exec(ua))) return { os_name: 'Android', os_version: m[1], device_model: 'Android', safari: '' };
+    if (/Windows/.test(ua)) return { os_name: 'Windows', os_version: '', device_model: 'Computador', safari: '' };
+    if (/Macintosh/.test(ua)) return { os_name: 'macOS', os_version: '', device_model: 'Computador', safari: sf ? sf[1] : '' };
+    return { os_name: 'Outro', os_version: '', device_model: 'Outro', safari: '' };
+  }
+  function usoEnviar(saindo) {
+    clearTimeout(usoState.timer);
+    if (!usoState.fila.length) return;
+    const lote = usoState.fila.splice(0, 50);
+    const body = JSON.stringify({ api_key: USO_CHAVE, events: lote });
+    try {
+      fetch(USO_URL, { method: 'POST', mode: 'cors', credentials: 'omit', headers: { 'Content-Type': 'application/json', Accept: '*/*' }, body: body, keepalive: !!saindo && body.length < 60000 }).catch(() => { /* sem sinal: esse lote se perde, o treino não */ });
+    } catch (e) { /* idem */ }
+    if (usoState.fila.length) usoState.timer = setTimeout(usoEnviar, 1500);
+  }
+  function uso(nome, props) {
+    if (!usoLigado()) return;
+    try {
+      const sis = usoSistema();
+      const inst = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      usoState.fila.push({
+        device_id: usoDev(), session_id: usoState.sessao, event_type: nome, time: Date.now(),
+        insert_id: usoDev().slice(0, 8) + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        platform: 'Web', app_version: USO_VERSAO, language: navigator.language || '',
+        os_name: sis.os_name, os_version: sis.os_version, device_model: sis.device_model,
+        event_properties: Object.assign({ instalado: !!inst, safari: sis.safari }, props || {})
+      });
+      clearTimeout(usoState.timer);
+      usoState.timer = setTimeout(usoEnviar, 1500);
+    } catch (e) { /* o uso anônimo nunca atrapalha o treino */ }
+  }
+  function usoUmaVez(nome, chave, props) { const k = nome + '|' + chave; if (usoState.vistos.has(k)) return; usoState.vistos.add(k); uso(nome, props); }
+  /* Web Analytics e Speed Insights do Vercel: sem cookies; só funcionam depois de ligados no painel do Vercel */
+  function usoVercel() {
+    if (usoState.vercel || !usoLigado()) return;
+    usoState.vercel = true;
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js'].forEach((src) => {
+      const sc = document.createElement('script'); sc.defer = true; sc.src = src; sc.dataset.uso = '1'; document.head.appendChild(sc);
+    });
+  }
+  function usoRenderPriv() {
+    const b = document.getElementById('btn-uso'), t = document.getElementById('uso-estado');
+    if (!b || !t) return;
+    const off = lsGet(LS_USO_OFF, false) === true, nav = usoPedeSemRastreio();
+    b.hidden = nav;
+    b.textContent = off ? 'Ligar o uso anônimo' : 'Desligar o uso anônimo';
+    b.setAttribute('aria-pressed', String(!off && !nav));
+    t.textContent = nav ? 'Desligado: o seu navegador pede para não ser rastreado.' : off ? 'Desligado neste aparelho.' : 'Ligado neste aparelho.';
+  }
+  function usoTrocar() {
+    const off = lsGet(LS_USO_OFF, false) === true;
+    if (!off) { usoState.fila.length = 0; clearTimeout(usoState.timer); }
+    lsSet(LS_USO_OFF, !off);
+    if (off) usoVercel();
+    usoRenderPriv();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') usoEnviar(true); });
+  window.addEventListener('error', (ev) => {
+    if (ev.target && ev.target !== window && ev.target.tagName) return;
+    if (usoState.erros++ < 5) uso('Erro no app', { msg: String(ev.message || '').slice(0, 100), linha: ev.lineno || 0 });
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    if (usoState.erros++ < 5) uso('Erro no app', { msg: String((ev.reason && ev.reason.message) || ev.reason || '').slice(0, 100), linha: 0 });
+  });
+  function usoInicio() {
+    usoVercel();
+    const fase = (PHASES[prefs.phase] || {}).name || '';
+    uso('App aberto', { plano: PL.modelo === 'joao' ? 'fixo' : String(PL.modelo || ''), dias: (PL.slots || []).length, fase: fase, curto: !!PL.curto });
+    usoRenderPriv();
+  }
+
 
   /* ---------- datas ---------- */
   function dkey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3090,6 +3206,7 @@ function iniciarApp(perfil) {
     $('#conta-nome').textContent = PL.nome;
     pintarMeuAvatar(perfil);
     $('#m-pessoas').hidden = !PL.admin;
+    $('#m-diag').hidden = !PL.admin;
     $('#m-perguntas').hidden = PL.modelo === 'joao';
     renderPedidos();
     renderSaude();
@@ -3455,6 +3572,10 @@ function iniciarApp(perfil) {
     li.classList.toggle('done', val);
     const b = $('.check', li); if (b) b.setAttribute('aria-pressed', String(val));
     renderProgress();
+    if (val) {
+      uso('Exercício feito', { exercicios_do_dia: D.items.length });
+      if (D.items.every((it) => s.has(it.ex))) usoUmaVez('Treino completo', k, { exercicios: D.items.length });
+    }
   }
 
   const pending = {};
@@ -3511,6 +3632,7 @@ function iniciarApp(perfil) {
     const mt = $('.mv-today', box);
     if (mt) mt.hidden = !has;
     if (quiet) return;
+    if (has) usoUmaVez('Carga anotada', key, { com_carga: kg !== null, por_lado: !!lado });
     $$('[data-last]').forEach((x) => { if (x.dataset.last === baseOf(key)) x.textContent = lastText(baseOf(key)); });
     renderStats();
     const li = box.closest('.ex');
@@ -3873,6 +3995,7 @@ function iniciarApp(perfil) {
     timerEl.hidden = false;
     ensureAudio(); wakeOn();
     T.iv = setInterval(tick, 250); tick();
+    uso('Descanso iniciado', { segundos: sec });
   }
   function finish() {
     clearInterval(T.iv); T.iv = null;
@@ -4011,7 +4134,7 @@ function iniciarApp(perfil) {
   function abrirMenu(on) {
     $('#conta-btn').setAttribute('aria-expanded', String(on));
     $('#conta-menu').hidden = !on;
-    if (!on) { sairConfirma = false; $('#sair-aviso').hidden = true; $('#m-sair').textContent = 'Sair'; }
+    if (!on) { sairConfirma = false; $('#sair-aviso').hidden = true; $('#m-sair').textContent = 'Sair'; $('#m-diag').textContent = 'Copiar diagnóstico da tela'; }
   }
   function pedirSair() {
     flushSaves();
@@ -4030,7 +4153,12 @@ function iniciarApp(perfil) {
   document.addEventListener('click', (ev) => {
     if (!ev.target.closest('.conta')) abrirMenu(false);
     const tg = ev.target.closest('.ex-toggle');
-    if (tg) { toggleCard(tg.closest('.ex')); return; }
+    if (tg) {
+      const li = tg.closest('.ex');
+      toggleCard(li);
+      if (li.classList.contains('open')) uso('Exercício aberto', { posicao: $$('.ex').indexOf(li) + 1 });
+      return;
+    }
     const a = ev.target.closest('[data-act]');
     if (!a) return;
     const act = a.dataset.act;
@@ -4039,6 +4167,8 @@ function iniciarApp(perfil) {
     else if (act === 'avatar') { abrirMenu(false); G.abrirAvatar(); }
     else if (act === 'perguntas') { abrirMenu(false); flushSaves(); G.abrirPerguntas(perfil); }
     else if (act === 'sair') pedirSair();
+    else if (act === 'diag') copiarDiag(a);
+    else if (act === 'uso') usoTrocar();
     else if (act === 'day') { state.day = a.dataset.v; renderWeek(); renderDay(); }
     else if (act === 'phase') { prefs.phase = +a.dataset.v; prefs.phaseAt = TODAY; savePrefs(); renderPhase(); renderDay(); }
     else if (act === 'alt') {
@@ -4092,13 +4222,93 @@ function iniciarApp(perfil) {
     if (clean !== inp.value) inp.value = clean;
     if (inp.dataset.log === 'kg') ladoSoma(inp.closest('.log'));
     scheduleSave(inp.closest('.log'));
+    kbDepois();
   });
+
+  /* ---------- teclado do celular: a página não foge do registro ---------- */
+  /* No iPhone, às vezes, ao fechar o teclado depois de anotar, a página ia parar longe, até no fim.
+     Enquanto a pessoa digita, o app guarda onde o quadro de registro está na tela. Quando o teclado
+     fecha, se a página andou sozinha, ela volta para esse lugar. Se a pessoa tocar na tela, tocar
+     num botão ou rolar, o app não mexe em nada. */
+  const VV = window.visualViewport || null;
+  const DIAG = 'mrboom.diag.v1';
+  const kb = { key: null, top: null, minH: Infinity, raf: 0, arm: null, toqueAte: 0 };
+  const naTela = (el) => el.getBoundingClientRect().top - (VV ? VV.offsetTop : 0);
+  const caixaDe = (key) => $$('.log').find((x) => x.dataset.key === key) || null;
+  function kbNota() {
+    kb.raf = 0;
+    const a = document.activeElement;
+    if (!a || !a.matches || !a.matches('[data-log]')) return;
+    /* só com o teclado aberto e parado: enquanto ele fecha, a página pode estar pulando */
+    if (VV) { kb.minH = Math.min(kb.minH, VV.height); if (VV.height > kb.minH + 2) return; }
+    const box = a.closest('.log');
+    kb.key = box.dataset.key; kb.top = naTela(box);
+  }
+  function kbDepois() { if (!kb.raf) kb.raf = requestAnimationFrame(kbNota); }
+  function medida(box) {
+    return { y: Math.round(window.scrollY), na: box ? Math.round(naTela(box)) : null, o: VV ? Math.round(VV.offsetTop) : null, h: VV ? Math.round(VV.height) : null, ih: window.innerHeight, dh: document.documentElement.scrollHeight };
+  }
+  function kbFim(arm, motivo) {
+    arm.timers.forEach(clearTimeout);
+    if (kb.arm === arm) kb.arm = null;
+    if (motivo !== 'outro') uso('Teclado fechado', { pulou: arm.d.fix !== 0, correcao_px: Math.round(arm.d.fix / 50) * 50, fim: motivo, area_deslocada: VV ? Math.round(VV.offsetTop) : null, redesenhou: !!arm.d.sujo });
+    if (!PL.admin) return;
+    arm.d.fim = motivo;
+    lsSet(DIAG, lsGet(DIAG, []).concat([arm.d]).slice(-8));
+  }
+  function kbArmar(box) {
+    if (kb.arm) kbFim(kb.arm, 'outro');
+    if (kb.key !== box.dataset.key || kb.top === null) return;
+    const arm = { key: kb.key, top: kb.top, t0: Date.now(), timers: [], d: { em: new Date().toISOString(), ex: kb.key.split('|').slice(1).join('|'), alvo: Math.round(kb.top), saida: medida(box), sujo: sync.dirty, passos: [], fix: 0 } };
+    kb.arm = arm;
+    [300, 750, 1300].forEach((ms, i) => arm.timers.push(setTimeout(() => kbConferir(arm, i), ms)));
+  }
+  function kbConferir(arm, i) {
+    if (kb.arm !== arm) return;
+    if (editing()) { kbFim(arm, 'digitando'); return; }
+    const box = caixaDe(arm.key);
+    if (!box || !box.offsetParent) { kbFim(arm, 'fechado'); return; }
+    const d = naTela(box) - arm.top, m = medida(box);
+    m.ms = Date.now() - arm.t0;
+    if (Math.abs(d) > 90) { window.scrollBy(0, d); m.fix = Math.round(d); arm.d.fix += m.fix; }
+    /* iOS 26 e 27: a área visível às vezes fica deslocada depois que o teclado fecha */
+    else if (i === 2 && VV && VV.offsetTop > 1) { window.scrollBy(0, 1); window.scrollBy(0, -1); m.empurrou = 1; }
+    arm.d.passos.push(m);
+    if (i === 2) kbFim(arm, 'ok');
+  }
+  function kbSolta(motivo) { if (kb.arm) kbFim(kb.arm, motivo); }
+  document.addEventListener('touchstart', () => { kb.toqueAte = Infinity; kbSolta('toque'); }, { passive: true, capture: true });
+  document.addEventListener('touchend', () => { kb.toqueAte = Date.now() + 1200; }, { passive: true, capture: true });
+  document.addEventListener('wheel', () => kbSolta('rolou'), { passive: true, capture: true });
+  document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('button, a, summary, label, input, select, textarea, [data-act]')) kbSolta('botao'); }, true);
+  /* a pessoa rolou com o teclado aberto (o dedo e o embalo depois dele): o lugar a guardar passa a ser o novo */
+  window.addEventListener('scroll', () => {
+    if (!editing() || Date.now() >= kb.toqueAte) return;
+    if (kb.toqueAte !== Infinity) kb.toqueAte = Math.max(kb.toqueAte, Date.now() + 300);
+    kbDepois();
+  }, { passive: true });
+  if (VV) { VV.addEventListener('resize', kbDepois); VV.addEventListener('scroll', kbDepois); }
+  document.addEventListener('focusin', (ev) => {
+    if (!ev.target.closest || !ev.target.closest('[data-log]')) return;
+    if (kb.arm) kbFim(kb.arm, 'digitando');
+    const de = ev.relatedTarget;
+    if (!(de && de.closest && de.closest('[data-log]'))) kb.minH = Infinity;
+    kbNota();
+  });
+  function copiarDiag(btn) {
+    const txt = JSON.stringify({ app: 'mrboom', diag: 1, em: new Date().toISOString(), ua: navigator.userAgent, tela_inicial: !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)), eventos: lsGet(DIAG, []) });
+    const ok = () => { btn.textContent = 'Diagnóstico copiado'; }, erro = () => { btn.textContent = 'Não deu para copiar'; };
+    try { navigator.clipboard.writeText(txt).then(ok, erro); } catch (e) { erro(); }
+  }
+
   document.addEventListener('focusout', (ev) => {
     const inp = ev.target.closest && ev.target.closest('[data-log]');
     if (!inp) return;
     const box = inp.closest('.log'), key = box.dataset.key;
     if (pending[key]) { clearTimeout(pending[key].t); delete pending[key]; commitLog(box); }
-    if (sync.dirty) setTimeout(() => { if (sync.dirty && !editing()) renderDay(); }, 0);
+    kbArmar(box);
+    /* o que mudou na nuvem enquanto se digitava entra depois que o teclado acaba de fechar */
+    if (sync.dirty) setTimeout(() => { if (sync.dirty && !editing()) renderDay(); }, 280);
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { abrirMenu(false); return; }
@@ -4117,6 +4327,7 @@ function iniciarApp(perfil) {
   renderSync();
   startSync();
   startApp();
+  usoInicio();
 }
 
 G.boot();

@@ -83,6 +83,14 @@ Ao lado da carga há uma escolha pequena: **total** ou **por lado**. Marque *por
 - **Na janela.** Tocar no anel abre uma janela com os treinos por semana (8 semanas, com a meta tracejada), o último treino, as semanas seguidas na meta, o volume (carga × repetições) e a carga de cada exercício desde o começo do plano.
 - **Como conta.** Um treino conta quando há carga ou repetição anotada no dia: treino feito sem anotar não aparece. A meta são os dias por semana que a pessoa escolheu. Se a média das últimas 4 semanas fica abaixo de 2 treinos, a janela lembra que a OMS recomenda fortalecimento muscular em pelo menos 2 dias por semana. Acompanhar o próprio progresso ajuda a chegar na meta (Harkin et al., 2016, *Psychological Bulletin*, meta-análise de 138 estudos).
 
+## Uso anônimo e velocidade
+
+- **O que é contado.** Abrir o app, abrir um exercício, anotar carga (uma vez por exercício, sem o valor), marcar feito, treino completo, começar o descanso, o teclado fechar (e se a página pulou) e erro na tela. Vão junto só o sistema (iOS, Android…), a versão do Safari, se o app está instalado e, ao abrir, o tipo de plano, os dias por semana e a fase.
+- **O que não vai.** Nome, usuário, e-mail, carga, repetição, peso, altura, lesão, nome de exercício ou resposta de saúde. Também não vai o IP: o envio não tem o campo `ip`, como o SDK do próprio Amplitude faz quando o rastreio de IP está desligado. Cada aparelho ganha um número aleatório, sem ligação com a conta.
+- **Onde fica.** No Amplitude, com servidores na Europa (`api.eu.amplitude.com`). A chave que está no código é a chave pública de envio: ela deixa mandar eventos, mas não ler os dados.
+- **Desligar.** Em **Registro de cargas → Privacidade → Desligar o uso anônimo**. Quem tem Global Privacy Control ou Do Not Track ligado no navegador já começa desligado. No computador de testes (localhost) nada é enviado.
+- **Vercel.** O app também carrega o Web Analytics (visitas) e o Speed Insights (velocidade das telas) da Vercel, que não usam cookies. Eles só começam a contar depois de ligados no painel do projeto: aba **Analytics → Enable** e aba **Speed Insights → Enable**.
+
 ## Cores, e por quê
 
 - **Nada depende só da cor.** Cerca de 8% dos homens e 0,4% a 0,5% das mulheres têm algum tipo de daltonismo, quase sempre vermelho-verde (Birch, 2012, *JOSA A*; Simunovic, 2010, *Eye*). Por isso a situação de cada pessoa tem ícone e texto, as barras abaixo da meta são listradas e a semana mostra o nome de cada treino embaixo da cor.
@@ -117,3 +125,5 @@ No GitHub, use **Add file → Upload files** para substituir os arquivos. Para o
 - Para usar como aplicativo: no Android, toque em **Instalar** no aviso do site ou, no Chrome, em **⋮ → Instalar app**. No iPhone, abra no Safari, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**. No iPhone, o app da tela inicial pede a senha uma vez, separado do Safari.
 - Se a internet cair na academia, a anotação fica guardada no celular e vai sozinha para a nuvem quando a conexão voltar, mesmo que o site seja fechado antes.
 - Para trocar a senha do administrador, mude a variável `TREINO_PIN` na Vercel e faça **Redeploy**.
+- O treino do João segue os aparelhos da Smart Fit de Patos de Minas: Smith no lugar do hack (na unidade sem Smith, leg press 45°) e panturrilha no leg press no lugar da panturrilha em pé.
+- No iPhone, se a página pular sozinha para o fim ao fechar o teclado, o app volta para o exercício que estava sendo anotado. Para investigar um caso, o administrador tem **Copiar diagnóstico da tela** no menu.
